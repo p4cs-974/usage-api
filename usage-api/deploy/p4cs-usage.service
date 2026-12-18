@@ -7,6 +7,8 @@ After=network-online.target
 Type=simple
 # chmod 600; see deploy/env.example
 EnvironmentFile=%h/.config/p4cs-usage/env
+# systemd's user PATH omits ~/.local/bin, where agy (Gemini) usually lives.
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
 ExecStart=%h/usage-api/usage-api/target/release/usage-api
 Restart=on-failure
 RestartSec=5
