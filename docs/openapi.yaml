@@ -1,0 +1,350 @@
+openapi: 3.1.0
+info:
+  title: AI subscription usage API
+  version: "1"
+  summary: Usage, remaining quota and reset times for Claude, Codex, Gemini and OpenCode Go subscriptions.
+  description: |
+    Contract v1, the machine-readable form of CONTRACT.md. Window shape follows T3 Code's
+    `ServerProviderUsageWindow` (MIT) so T3 maps 1:1.
+
+    Behavior rules:
+    - Provider failures never produce HTTP 5xx on `/v1/limits`; they show as per-provider `status` + `error`.
+    - Background refresh every 300 s per provider by default (configurable), jittered; Anthropic 429 `Retry-After` honored.
+    - OAuth tokens are never refreshed or rotated, vendor files never written. An expired token gives
+      `status: auth_expired` with the last good windows.
+    - Bind address from env `USAGE_API_ADDR` (default `127.0.0.1:8787`).
+    - Per-provider base URL override via env `CLAUDE_BASE_URL`, `CODEX_BASE_URL`, `GEMINI_BASE_URL`,
+      `OPENCODE_BASE_URL`. Pointing one at the mock makes that provider `source.kind: mock`, `simulated: true`.
+    - Secrets never appear in responses, logs or errors.
+servers:
+  - url: http://127.0.0.1:8787
+security:
+  - {}
+  - bearer: []
+paths:
+  /healthz:
+    get:
+      operationId: healthz
+      summary: Liveness.
+      security: []
+      responses:
+        "200":
+          description: Server is up.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [ok]
+                properties:
+                  ok: { const: true }
+        "503": { $ref: "#/components/responses/TooManyConnections" }
+  /v1/limits:
+    get:
+      operationId: getLimits
+      summary: Limits for all providers.
+      description: Served from the in-memory cache; never blocks on the network unless `fresh=1`.
+      parameters:
+        - $ref: "#/components/parameters/Fresh"
+      responses:
+        "200":
+          description: All providers. Provider failures are reported in each entry, never as 5xx.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/LimitsResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/TooManyConnections" }
+  /v1/limits/{provider}:
+    get:
+      operationId: getProviderLimits
+      summary: Limits for one provider.
+      parameters:
+        - name: provider
+          in: path
+          required: true
+          schema: { type: string }
+          description: A `ProviderId`. Any other value is a 404.
+        - $ref: "#/components/parameters/Fresh"
+      responses:
+        "200":
+          description: The provider's limits.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/ProviderLimits" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Unknown provider.
+        "503": { $ref: "#/components/responses/TooManyConnections" }
+  /v1/t3/quota:
+    get:
+      operationId: getT3Quota
+      summary: T3 Code HTTP quota source (`HttpQuotaResponse` v1).
+      description: Point T3 Code's "Add HTTP source" at this URL; the bearer is T3's `managementKey`.
+      responses:
+        "200":
+          description: Accounts with their windows.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HttpQuotaResponse" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "503": { $ref: "#/components/responses/TooManyConnections" }
+  /v1/history:
+    get:
+      operationId: getHistory
+      summary: Daily token and cost history (optional for prototypes).
+      description: |
+        Daily buckets per provider and model from local logs. `inputTokens` is non-cached input
+        tokens (excluding `cacheReadTokens` and `cacheWriteTokens`, where reported; Codex has no
+        cache-write field) across all providers, and `outputTokens` excludes `reasoningTokens` for
+        every provider, so cost calculations never double-count. Responses are cached in memory
+        briefly (60 s, bounded); `fresh=1` bypasses and refreshes the cache. Truncated or
+        skipped-source results are not cached. `truncated: true` is emitted only when a
+        dedupe/index cap was reached and results may be incomplete.
+      parameters:
+        - name: since
+          in: query
+          schema: { type: string, format: date }
+        - name: until
+          in: query
+          schema: { type: string, format: date }
+        - name: provider
+          in: query
+          schema: { $ref: "#/components/schemas/ProviderId" }
+        - name: fresh
+          in: query
+          required: false
+          schema: { type: string, enum: ["1"] }
+          description: Bypass the 60 s in-memory history response cache, rescan now, and refresh the cache.
+      responses:
+        "200":
+          description: |
+            Buckets per day, provider and model. `inputTokens` excludes cached input for all
+            providers and `outputTokens` excludes reasoning tokens for all providers.
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/HistoryResponse" }
+        "400": { $ref: "#/components/responses/HistoryBadRequest" }
+        "401": { $ref: "#/components/responses/Unauthorized" }
+        "404":
+          description: Route not implemented by this prototype.
+        "503": { $ref: "#/components/responses/HistoryServiceUnavailable" }
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+      description: Required only when env `USAGE_API_TOKEN` is set.
+  parameters:
+    Fresh:
+      name: fresh
+      in: query
+      required: false
+      schema: { type: string, enum: ["1"] }
+      description: Refresh now (single-flight per provider, still honoring provider Retry-After/backoff), then return.
+  responses:
+    Unauthorized:
+      description: "`USAGE_API_TOKEN` is set and the request lacks the matching bearer."
+    HistoryBadRequest:
+      description: Invalid history query (malformed date, unknown provider, or `since` after `until`).
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { type: string }
+    HistoryBusy:
+      description: The history scan gate is full (1 running + 2 queued); `Retry-After: 5`.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying (5).
+          schema: { type: string, const: "5" }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { const: "history_busy" }
+    TooManyConnections:
+      description: More than 64 concurrent connections; over-cap sockets get a best-effort 503 and close; `Retry-After: 1`.
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying (1).
+          schema: { type: string, const: "1" }
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [error]
+            properties:
+              error: { const: "too_many_connections" }
+    HistoryServiceUnavailable:
+      description: |
+        Either the history scan gate is full (`{"error":"history_busy"}`, `Retry-After: 5`) or
+        the connection cap is exceeded (`{"error":"too_many_connections"}`, `Retry-After: 1`).
+      headers:
+        Retry-After:
+          description: Seconds to wait before retrying (5 for `history_busy`, 1 for `too_many_connections`).
+          schema: { type: string }
+      content:
+        application/json:
+          schema:
+            oneOf:
+              - type: object
+                required: [error]
+                properties:
+                  error: { const: "history_busy" }
+              - type: object
+                required: [error]
+                properties:
+                  error: { const: "too_many_connections" }
+  schemas:
+    ProviderId:
+      type: string
+      enum: [claude, codex, gemini, opencode-go]
+      description: More providers may be added later (additive only).
+    IsoDateTime:
+      type: string
+      format: date-time
+      description: ISO-8601, UTC.
+    Window:
+      type: object
+      required: [id, kind, label, usedPercent, remainingPercent, resetsAt, windowMinutes]
+      properties:
+        id:
+          type: string
+          description: |
+            Stable per provider. claude `five_hour` | `seven_day` | `seven_day:<model>`;
+            codex `primary` | `secondary`; gemini `gemini-5h` | `gemini-weekly` | `3p-5h` | `3p-weekly`;
+            opencode-go `rolling` | `weekly` | `monthly`.
+        kind: { type: string, enum: [session, weekly, monthly, other] }
+        label: { type: string, description: 'Human label, e.g. "Session (5h)".' }
+        usedPercent: { type: number, minimum: 0, maximum: 100, description: Clamped, may be fractional. }
+        remainingPercent: { type: number, minimum: 0, maximum: 100, description: Always `100 - usedPercent`. }
+        resetsAt:
+          oneOf:
+            - $ref: "#/components/schemas/IsoDateTime"
+            - type: "null"
+        windowMinutes:
+          type: [integer, "null"]
+          minimum: 1
+          description: 300, 10080, 43200, ...
+        models:
+          type: array
+          items: { type: string }
+          description: The window applies only to these models.
+        usedUsd: { type: number, description: When the provider meters in dollars (opencode-go). }
+        limitUsd: { type: number, description: When the provider meters in dollars (opencode-go). }
+    ProviderLimits:
+      type: object
+      required: [provider, status, plan, checkedAt, source, simulated, windows]
+      properties:
+        provider: { $ref: "#/components/schemas/ProviderId" }
+        status: { type: string, enum: [ok, stale, auth_expired, unavailable, error] }
+        plan:
+          type: [string, "null"]
+          description: '"max_20x", "plus", "go", ... null if unknown.'
+        checkedAt:
+          oneOf:
+            - $ref: "#/components/schemas/IsoDateTime"
+            - type: "null"
+          description: When the data was fetched from its source.
+        source:
+          type: object
+          required: [kind, detail]
+          properties:
+            kind: { type: string, enum: [live, local-cache, cli, mock] }
+            detail: { type: string, description: 'e.g. "GET api.anthropic.com/api/oauth/usage".' }
+        simulated: { type: boolean, description: "true iff `source.kind` is `mock`." }
+        windows:
+          type: array
+          items: { $ref: "#/components/schemas/Window" }
+          description: The last good windows are kept on error (status `stale`).
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string }
+            message: { type: string, description: Never contains secrets. }
+    LimitsResponse:
+      type: object
+      required: [version, generatedAt, providers]
+      properties:
+        version: { const: 1 }
+        generatedAt: { $ref: "#/components/schemas/IsoDateTime" }
+        providers:
+          type: array
+          items: { $ref: "#/components/schemas/ProviderLimits" }
+    HttpQuotaResponse:
+      type: object
+      required: [version, accounts]
+      properties:
+        version: { const: 1 }
+        accounts:
+          type: array
+          items:
+            type: object
+            required: [id, label, windows]
+            properties:
+              id: { type: string }
+              label: { type: string }
+              providerInstanceId: { type: string, description: Binds windows to a T3 provider instance. }
+              windows:
+                type: array
+                items:
+                  type: object
+                  required: [id, kind, label, usedPercent]
+                  properties:
+                    id: { type: string }
+                    kind: { type: string, enum: [session, weekly, monthly, other] }
+                    label: { type: string }
+                    usedPercent: { type: number, minimum: 0, maximum: 100 }
+                    resetsAt:
+                      $ref: "#/components/schemas/IsoDateTime"
+                      description: Omitted (not null) when unknown.
+    HistoryResponse:
+      type: object
+      description: |
+        Daily history envelope. In every bucket, `inputTokens` is non-cached input tokens: it
+        excludes `cacheReadTokens` and `cacheWriteTokens` where reported (Codex
+        `cached_input_tokens` is subtracted from `inputTokens`; Codex has no cache-write field),
+        and `outputTokens` excludes `reasoningTokens` for every provider (Codex
+        `reasoning_output_tokens` is subtracted from `outputTokens`), so costs never double-count.
+      required: [version, generatedAt, buckets]
+      properties:
+        version: { const: 1 }
+        generatedAt: { $ref: "#/components/schemas/IsoDateTime" }
+        truncated:
+          type: boolean
+          description: Present and true only when a dedupe/index cap was reached and results may be incomplete. Truncated or skipped-source results are not cached.
+        buckets:
+          type: array
+          items:
+            type: object
+            required: [day, provider, model, inputTokens, outputTokens, cacheReadTokens, cacheWriteTokens, reasoningTokens, costUsd, costSource]
+            properties:
+              day: { type: string, format: date }
+              provider: { $ref: "#/components/schemas/ProviderId" }
+              model: { type: string }
+              inputTokens:
+                type: integer
+                minimum: 0
+                description: |
+                  Non-cached input tokens. Excludes `cacheReadTokens` and `cacheWriteTokens`
+                  across all providers (including Codex `cached_input_tokens`), so cost
+                  calculations never double-count.
+              outputTokens:
+                type: integer
+                minimum: 0
+                description: Output tokens excluding `reasoningTokens` for every provider (Codex `reasoning_output_tokens` is subtracted).
+              cacheReadTokens: { type: integer, minimum: 0 }
+              cacheWriteTokens:
+                type: integer
+                minimum: 0
+                description: Cache-write tokens where reported; 0 for Codex, which has no cache-write field.
+              reasoningTokens:
+                type: integer
+                minimum: 0
+                description: Reasoning tokens reported separately and never included in `outputTokens`.
+              costUsd: { type: [number, "null"] }
+              costSource: { type: string, enum: [provider, priced, none] }

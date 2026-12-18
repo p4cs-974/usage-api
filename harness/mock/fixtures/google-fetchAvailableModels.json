@@ -1,0 +1,8 @@
+{
+  "models": {
+    "gemini-4-neon": {"displayName": "Gemini 4 Neon", "model": "gemini-4-neon", "quotaInfo": {"remainingFraction": 0.55, "resetTime": "$iso(+3h10m)"}},
+    "gemini-4-carbon": {"displayName": "Gemini 4 Carbon", "model": "gemini-4-carbon", "quotaInfo": {"remainingFraction": 0.55, "resetTime": "$iso(+3h10m)"}},
+    "claude-opus-5-5": {"displayName": "Claude Opus 5.5 (Thinking)", "model": "claude-opus-5-5", "quotaInfo": {"remainingFraction": 1.0, "resetTime": "$iso(+5h)"}},
+    "chat_internal": {"displayName": "", "model": "chat_internal", "isInternal": true, "quotaInfo": {"remainingFraction": 1.0}}
+  }
+}

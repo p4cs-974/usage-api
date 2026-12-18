@@ -1,0 +1,19 @@
+[Unit]
+Description=p4cs-usage single-user quota API
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=simple
+# chmod 600; see deploy/env.example
+EnvironmentFile=%h/.config/p4cs-usage/env
+ExecStart=%h/p4cs-usage/usage-api/target/release/usage-api
+Restart=on-failure
+RestartSec=5
+# agy (Gemini) is a child in this cgroup and peaks ~273 MB tree RSS; the daemon alone is ~5-10 MB.
+MemoryMax=400M
+NoNewPrivileges=yes
+ProtectSystem=full
+
+[Install]
+WantedBy=default.target

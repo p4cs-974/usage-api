@@ -1,0 +1,154 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ci:
+    name: fmt, clippy, test, conformance
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable with rustfmt and clippy
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: usage-api -> target
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check formatting
+        run: cargo fmt --manifest-path usage-api/Cargo.toml --check
+
+      - name: Lint with clippy
+        run: cargo clippy --manifest-path usage-api/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run unit tests
+        run: cargo test --manifest-path usage-api/Cargo.toml
+
+      - name: Build release binary
+        run: cargo build --manifest-path usage-api/Cargo.toml --release
+
+      - name: Conformance against mock providers (normal and failure modes)
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          MOCK_PID=""
+          API_PID=""
+          WORKDIR="$(mktemp -d)"
+          cleanup() {
+            local pid
+            for pid in "$API_PID" "$MOCK_PID"; do
+              if [ -n "$pid" ]; then
+                kill "$pid" 2>/dev/null || true
+                wait "$pid" 2>/dev/null || true
+              fi
+            done
+            rm -rf "$WORKDIR"
+          }
+          trap cleanup EXIT
+
+          # Isolate all local paths from the runner's real home directories.
+          export HOME="$WORKDIR/home"
+          export T3CODE_HOME="$WORKDIR/t3"
+          mkdir -p "$HOME" "$T3CODE_HOME"
+
+          MOCK_PORT=4200 MOCK_QUIET=1 node harness/mock/server.mjs \
+            >"$WORKDIR/mock.log" 2>&1 &
+          MOCK_PID=$!
+
+          deadline=$((SECONDS + 15))
+          until curl -fsS --max-time 1 http://127.0.0.1:4200/__mock/health >/dev/null 2>&1; do
+            if (( SECONDS >= deadline )); then
+              echo "mock server failed to become healthy" >&2
+              cat "$WORKDIR/mock.log" >&2 || true
+              exit 1
+            fi
+            sleep 0.1
+          done
+
+          start_api() {
+            local claude_token=$1 codex_token=$2 gemini_token=$3 opencode_token=$4
+            env \
+              USAGE_API_ADDR=127.0.0.1:8787 \
+              USAGE_API_TOKEN=ci-test-token \
+              CLAUDE_BASE_URL=http://127.0.0.1:4200 \
+              CLAUDE_TOKEN="$claude_token" \
+              CODEX_BASE_URL=http://127.0.0.1:4200 \
+              CODEX_TOKEN="$codex_token" \
+              GEMINI_BASE_URL=http://127.0.0.1:4200 \
+              GEMINI_TOKEN="$gemini_token" \
+              GEMINI_AGY_BIN="$PWD/harness/mock/agy" \
+              OPENCODE_BASE_URL=http://127.0.0.1:4200 \
+              OPENCODE_TOKEN="$opencode_token" \
+              CLAUDE_PROJECTS_DIR="$PWD/usage-api/testdata/claude/projects" \
+              CODEX_SESSIONS_DIR="$PWD/usage-api/testdata/codex/sessions" \
+              OPENCODE_DB="$PWD/usage-api/testdata/opencode/opencode.db" \
+              HOME="$HOME" \
+              T3CODE_HOME="$T3CODE_HOME" \
+              usage-api/target/release/usage-api >"$WORKDIR/usage-api.log" 2>&1 &
+            API_PID=$!
+          }
+
+          stop_api() {
+            if [ -n "$API_PID" ]; then
+              kill "$API_PID" 2>/dev/null || true
+              wait "$API_PID" 2>/dev/null || true
+              API_PID=""
+            fi
+          }
+
+          wait_ready() {
+            local deadline=$((SECONDS + 15))
+            while (( SECONDS < deadline )); do
+              if ! kill -0 "$API_PID" 2>/dev/null; then
+                echo "usage-api exited before becoming ready" >&2
+                cat "$WORKDIR/usage-api.log" >&2 || true
+                return 1
+              fi
+              if curl -fsS --max-time 2 \
+                -H "Authorization: Bearer ci-test-token" \
+                http://127.0.0.1:8787/v1/limits 2>/dev/null |
+                node -e 'let s="";process.stdin.on("data",d=>s+=d).on("end",()=>{try{const j=JSON.parse(s);process.exit(Array.isArray(j.providers)&&j.providers.length===4&&j.providers.every(p=>p.checkedAt!==null)?0:1)}catch{process.exit(1)}})'; then
+                return 0
+              fi
+              sleep 0.1
+            done
+            echo "timed out waiting for all four providers to have checkedAt" >&2
+            cat "$WORKDIR/usage-api.log" >&2 || true
+            return 1
+          }
+
+          # Normal mode: all four providers answer ok from the mock.
+          start_api mock-ok mock-ok mock-ok mock-ok
+          wait_ready
+          USAGE_API_TOKEN=ci-test-token \
+            node harness/conform.mjs http://127.0.0.1:8787 --expect-mock
+
+          # Failure mode: expired Claude, rate-limited Codex, failing OpenCode; Gemini stays ok.
+          stop_api
+          start_api mock-expired mock-rate-limited mock-ok mock-error
+          wait_ready
+          USAGE_API_TOKEN=ci-test-token \
+            node harness/conform.mjs http://127.0.0.1:8787 --expect-mock \
+              --expect-status claude=auth_expired \
+              --expect-status codex=error \
+              --expect-status opencode-go=error

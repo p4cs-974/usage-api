@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-17T04:00:00.000Z","type":"session_meta","payload":{"model":"gpt-old"}}
+{"timestamp":"2026-12-17T04:01:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":10,"cached_input_tokens":2,"cache_write_input_tokens":0,"output_tokens":2,"reasoning_output_tokens":1}}}}
+{"timestamp":"2026-12-17T04:02:00.000Z","type":"turn_context","payload":{"model":"gpt-old"}}
+{"timestamp":"2026-12-17T04:03:00.000Z","type":"event_msg","payload":{"type":"token_count","info":{"last_token_usage":{"input_tokens":5,"cached_input_tokens":1,"cache_write_input_tokens":0,"output_tokens":1,"reasoning_output_tokens":0}}}}

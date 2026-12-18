@@ -1,0 +1,106 @@
+{
+  "name": "prod-usage-api",
+  "startCmd": "./usage-api/target/release/usage-api",
+  "baseUrl": "http://127.0.0.1:8899",
+  "pidPattern": "^\\./usage-api/target/release/usage-api",
+  "measuredAt": "2026-12-18T00:15:20Z",
+  "config": {
+    "limitsRequests": 5000,
+    "t3Requests": 2000,
+    "concurrency": 10,
+    "trials": 3
+  },
+  "median": {
+    "coldStartMs": 11,
+    "firstRefreshMs": 137,
+    "idleRssKb": 4868,
+    "peakRssKb": 5100,
+    "rssAfterLoadKb": 5100,
+    "limits": {
+      "p50Ms": 0.027249,
+      "p99Ms": 0.114092,
+      "rps": 267724.6287275166
+    },
+    "t3": {
+      "p50Ms": 0.03604,
+      "p99Ms": 0.16306400000000001,
+      "rps": 189436.06021490385
+    }
+  },
+  "allRefreshed": true,
+  "non2xx": 0,
+  "trials": [
+    {
+      "coldStartMs": 9,
+      "firstRefreshMs": 135,
+      "firstRefreshComplete": true,
+      "processes": 1,
+      "idleRssKb": 4824,
+      "idleHwmKb": 4824,
+      "peakRssKb": 5064,
+      "rssAfterLoadKb": 5064,
+      "limits": {
+        "p50Ms": 0.027249,
+        "p99Ms": 0.114092,
+        "rps": 280942.05940868217,
+        "non2xx": 0,
+        "errors": 0
+      },
+      "t3": {
+        "p50Ms": 0.041894999999999995,
+        "p99Ms": 0.208329,
+        "rps": 143404.2505593483,
+        "non2xx": 0,
+        "errors": 0
+      }
+    },
+    {
+      "coldStartMs": 12,
+      "firstRefreshMs": 137,
+      "firstRefreshComplete": true,
+      "processes": 1,
+      "idleRssKb": 4872,
+      "idleHwmKb": 4872,
+      "peakRssKb": 5112,
+      "rssAfterLoadKb": 5112,
+      "limits": {
+        "p50Ms": 0.030954000000000002,
+        "p99Ms": 0.148579,
+        "rps": 223017.23405819287,
+        "non2xx": 0,
+        "errors": 0
+      },
+      "t3": {
+        "p50Ms": 0.026989,
+        "p99Ms": 0.094042,
+        "rps": 253167.92185212587,
+        "non2xx": 0,
+        "errors": 0
+      }
+    },
+    {
+      "coldStartMs": 11,
+      "firstRefreshMs": 141,
+      "firstRefreshComplete": true,
+      "processes": 1,
+      "idleRssKb": 4868,
+      "idleHwmKb": 4868,
+      "peakRssKb": 5100,
+      "rssAfterLoadKb": 5100,
+      "limits": {
+        "p50Ms": 0.024426999999999997,
+        "p99Ms": 0.10736200000000001,
+        "rps": 267724.6287275166,
+        "non2xx": 0,
+        "errors": 0
+      },
+      "t3": {
+        "p50Ms": 0.03604,
+        "p99Ms": 0.16306400000000001,
+        "rps": 189436.06021490385,
+        "non2xx": 0,
+        "errors": 0
+      }
+    }
+  ]
+}

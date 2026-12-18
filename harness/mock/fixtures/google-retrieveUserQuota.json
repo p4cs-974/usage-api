@@ -1,0 +1,6 @@
+{
+  "buckets": [
+    {"modelId": "gemini-4-neon", "tokenType": "REQUESTS", "remainingFraction": 0.8, "remainingAmount": "80", "resetTime": "$iso(+20h)"},
+    {"modelId": "gemini-4-carbon", "tokenType": "REQUESTS", "remainingFraction": 1, "resetTime": "$iso(+24h)"}
+  ]
+}

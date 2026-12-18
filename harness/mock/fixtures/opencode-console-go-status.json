@@ -1,0 +1,22 @@
+{
+  "subscriberUserId": "user_simulated",
+  "product": "go",
+  "renewalProduct": "go",
+  "billingMonths": 1,
+  "renewalMonths": 1,
+  "termEndsAt": "$isoms(+28d18h)",
+  "useBalance": false,
+  "cancelAtPeriodEnd": false,
+  "resumability": "renewing",
+  "pausedUntil": null,
+  "renewalPending": false,
+  "access": {
+    "startsAt": "$isoms(-2d6h)",
+    "endsAt": "$isoms(+28d18h)",
+    "meters": {
+      "fiveHour": {"startsAt": "$isoms(-47m53s)", "resetsAt": "$isoms(+4h12m7s)", "limitMicroCents": "1200000000", "usedMicroCents": "62639572"},
+      "week": {"startsAt": "$isoms(-2d21h)", "resetsAt": "$isoms(+4d3h)", "limitMicroCents": "3000000000", "usedMicroCents": "673829715"},
+      "month": {"resetsAt": "$isoms(+28d18h)", "limitMicroCents": "6000000000", "usedMicroCents": "673829715"}
+    }
+  }
+}

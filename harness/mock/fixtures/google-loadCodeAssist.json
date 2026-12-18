@@ -1,0 +1,7 @@
+{
+  "cloudaicompanionProject": "simulated-project-0000",
+  "currentTier": {"id": "standard-tier", "name": "Gemini Code Assist", "description": "simulated tier"},
+  "paidTier": {"id": "g1-pro-tier", "name": "Google AI Pro", "availableCredits": [{"creditType": "GOOGLE_ONE_AI", "creditAmount": "1000", "minimumCreditAmountForUsage": "50"}]},
+  "allowedTiers": [{"id": "standard-tier", "name": "Gemini Code Assist", "isDefault": true}],
+  "ineligibleTiers": []
+}

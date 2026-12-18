@@ -1,0 +1,7 @@
+{
+  "usage": {
+    "rolling": {"status": "ok", "percent": 5, "resetsAt": "$isoms(+4h12m7s)"},
+    "weekly": {"status": "ok", "percent": 22, "resetsAt": "$isoms(+4d3h)"},
+    "monthly": {"status": "ok", "percent": 11, "resetsAt": "$isoms(+28d18h)"}
+  }
+}

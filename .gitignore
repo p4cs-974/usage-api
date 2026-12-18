@@ -1,0 +1,14 @@
+.scratch/
+node_modules/
+target/
+*.log
+.env
+.env.*
+*.err
+**/auth.json
+**/credentials*.json
+**/oauth_creds*.json
+dist/
+zig-out/
+.zig-cache/
+.audit/

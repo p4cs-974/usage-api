@@ -1,0 +1,22 @@
+{
+  "five_hour": {"utilization": 25.0, "utilization_precise": 25.0, "resets_at": "$iso(+2h47m)", "limit_dollars": null, "used_dollars": null, "remaining_dollars": null, "locked_reason": null},
+  "seven_day": {"utilization": 40.0, "utilization_precise": 40.0, "resets_at": "$iso(+4d3h)", "limit_dollars": null, "used_dollars": null, "remaining_dollars": null, "locked_reason": null},
+  "seven_day_oauth_apps": null,
+  "seven_day_opus": null,
+  "seven_day_sonnet": {"utilization": 12.0, "utilization_precise": 12.0, "resets_at": "$iso(+4d3h)", "limit_dollars": null, "used_dollars": null, "remaining_dollars": null, "locked_reason": null},
+  "seven_day_omelette": null,
+  "extra_usage": {"is_enabled": false, "monthly_limit": null, "used_credits": null, "utilization": null, "currency": null, "decimal_places": null, "disabled_reason": null, "user_disabled": false, "spend_limit_reached": false, "credits_can_pay": "no", "credits_ever_enabled": false, "daily": null, "weekly": null},
+  "limits": [
+    {"kind": "session", "group": "session", "percent": 25, "severity": "normal", "resets_at": "$iso(+2h47m)", "scope": null, "is_active": true, "percent_precise": 25.0},
+    {"kind": "weekly_all", "group": "weekly", "percent": 40, "severity": "normal", "resets_at": "$iso(+4d3h)", "scope": null, "is_active": false, "percent_precise": 40.0}
+  ],
+  "meter": {"show_from": 70.0, "warning": 75.0, "critical": 90.0},
+  "spend": {"used": {"amount_minor": 0, "currency": "USD", "exponent": 2}, "limit": null, "percent": 0, "severity": "normal", "enabled": false, "disabled_reason": null, "cap": null, "balance": null, "auto_reload": null, "disclaimer": "simulated", "can_purchase_credits": false, "can_toggle": false, "spent": null, "newest_in_app_pack": null},
+  "member_dashboard_available": false,
+  "usage_credits_settings_path": null,
+  "weekly_scoped_shares": null,
+  "seven_day_breakdown": {"as_of": "$iso(+0s)", "window_started_at": "$iso(-2d21h)", "rows": [
+    {"key": "claude_code", "display_name": "Claude Code", "percent": 30.0, "percent_of_limit": 12.0},
+    {"key": "chat", "display_name": "Chats", "percent": 10.0, "percent_of_limit": 4.0}
+  ]}
+}

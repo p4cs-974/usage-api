@@ -1,0 +1,30 @@
+{
+  "oauthAccount": {
+    "emailAddress": "fixture@example.invalid"
+  },
+  "cachedUsageUtilization": {
+    "fetchedAtMs": 1797465600000,
+    "accountUuid": "00000000-0000-0000-0000-000000000000",
+    "utilization": {
+      "five_hour": {
+        "utilization": 25,
+        "utilization_precise": 25,
+        "resets_at": "2026-12-17T05:00:00Z"
+      },
+      "seven_day": {
+        "utilization": 40,
+        "resets_at": "2026-12-17T12:00:00Z"
+      },
+      "seven_day_sonnet": {
+        "utilization": 12,
+        "resets_at": "2026-12-17T12:00:00Z"
+      },
+      "seven_day_opus": null,
+      "extra_usage": {"is_enabled": false},
+      "limits": [
+        {"kind": "session", "percent": 25, "resets_at": "2026-12-17T05:00:00Z"},
+        {"kind": "weekly_all", "percent": 40, "resets_at": "2026-12-17T12:00:00Z"}
+      ]
+    }
+  }
+}

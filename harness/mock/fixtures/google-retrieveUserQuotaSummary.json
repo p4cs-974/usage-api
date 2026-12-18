@@ -1,0 +1,14 @@
+{
+  "groups": [
+    {"displayName": "Gemini Models", "description": "Models within this group: Gemini 4 Neon, Gemini 4 Carbon, Gemini 4 Hydrogen",
+     "buckets": [
+       {"bucketId": "gemini-weekly", "displayName": "Weekly Limit", "window": "weekly", "resetTime": "$iso(+3d1h)", "remainingFraction": 0.72},
+       {"bucketId": "gemini-5h", "displayName": "5 Hour Limit", "window": "5h", "resetTime": "$iso(+3h10m)", "remainingFraction": 0.55}
+     ]},
+    {"displayName": "Claude and GPT models",
+     "buckets": [
+       {"bucketId": "3p-weekly", "displayName": "Weekly Limit", "window": "weekly", "resetTime": "$iso(+1d15h)", "remainingFraction": 0.9},
+       {"bucketId": "3p-5h", "displayName": "5 Hour Limit", "window": "5h", "remainingFraction": 1}
+     ]}
+  ]
+}

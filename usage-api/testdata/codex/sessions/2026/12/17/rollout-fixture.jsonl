@@ -1,0 +1,4 @@
+{"timestamp":"2026-12-17T01:00:00.000Z","type":"token_usage_record","payload":{"model":"gpt-test","usage":{"input_tokens":3,"output_tokens":1,"cached_input_tokens":0,"cache_write_input_tokens":0,"reasoning_output_tokens":0}}}
+{"timestamp":"2026-12-17T02:00:00.000Z","type":"token_usage_record","payload":{"model":"gpt-test","usage":{"input_tokens":7,"output_tokens":1,"cached_input_tokens":0,"cache_write_input_tokens":0,"reasoning_output_tokens":0}}}
+{"timestamp":"2026-12-17T03:00:00.000Z","type":"token_usage_record","payload":{"response_id":"resp-dedupe","model":"gpt-dedupe","usage":{"input_tokens":4,"output_tokens":0}}}
+{"timestamp":"2026-12-17T03:00:01.000Z","type":"token_usage_record","payload":{"response_id":"resp-dedupe","model":"gpt-dedupe","usage":{"input_tokens":4,"output_tokens":0}}}

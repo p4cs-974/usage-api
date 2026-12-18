@@ -1,0 +1,68 @@
+conform http://127.0.0.1:8831
+PASS /healthz no 5xx
+PASS GET /healthz 200 {ok:true}
+PASS /v1/limits no 5xx
+PASS GET /v1/limits without bearer -> 401
+PASS /v1/limits no 5xx
+PASS GET /v1/limits 200 JSON
+PASS LimitsResponse.version == 1
+PASS LimitsResponse.generatedAt ISO
+PASS providers = claude, codex, gemini, opencode-go (once each)
+PASS claude ProviderLimits shape + invariants
+PASS claude window ids match contract examples
+PASS claude checkedAt set (first refresh done)
+PASS claude status == auth_expired
+PASS codex ProviderLimits shape + invariants
+PASS codex window ids match contract examples
+PASS codex checkedAt set (first refresh done)
+PASS codex status == error
+PASS gemini ProviderLimits shape + invariants
+PASS gemini window ids match contract examples
+PASS gemini checkedAt set (first refresh done)
+PASS gemini ok has windows
+PASS opencode-go ProviderLimits shape + invariants
+PASS opencode-go window ids match contract examples
+PASS opencode-go checkedAt set (first refresh done)
+PASS opencode-go status == error
+PASS /v1/limits/claude no 5xx
+PASS GET /v1/limits/claude 200 valid
+PASS /v1/limits/claude?fresh=1 no 5xx
+PASS GET /v1/limits/claude?fresh=1 refreshes
+PASS /v1/limits/codex no 5xx
+PASS GET /v1/limits/codex 200 valid
+PASS /v1/limits/codex?fresh=1 no 5xx
+PASS GET /v1/limits/codex?fresh=1 refreshes
+PASS /v1/limits/gemini no 5xx
+PASS GET /v1/limits/gemini 200 valid
+PASS /v1/limits/gemini?fresh=1 no 5xx
+PASS GET /v1/limits/gemini?fresh=1 refreshes
+PASS /v1/limits/opencode-go no 5xx
+PASS GET /v1/limits/opencode-go 200 valid
+PASS /v1/limits/opencode-go?fresh=1 no 5xx
+PASS GET /v1/limits/opencode-go?fresh=1 refreshes
+PASS /v1/limits/not-a-provider no 5xx
+PASS GET /v1/limits/not-a-provider -> 404
+PASS /v1/limits?fresh=1 no 5xx
+PASS GET /v1/limits?fresh=1 200 valid
+PASS /v1/t3/quota no 5xx
+PASS GET /v1/t3/quota HttpQuotaResponse v1
+PASS T3 windows correspond to /v1/limits windows
+PASS /v1/history?since=2026-12-17&until=2026-12-17 no 5xx
+PASS GET /v1/history shape
+PASS /healthz contains nothing token-like
+PASS /v1/limits contains nothing token-like
+PASS /v1/limits contains nothing token-like
+PASS /v1/limits/claude contains nothing token-like
+PASS /v1/limits/claude?fresh=1 contains nothing token-like
+PASS /v1/limits/codex contains nothing token-like
+PASS /v1/limits/codex?fresh=1 contains nothing token-like
+PASS /v1/limits/gemini contains nothing token-like
+PASS /v1/limits/gemini?fresh=1 contains nothing token-like
+PASS /v1/limits/opencode-go contains nothing token-like
+PASS /v1/limits/opencode-go?fresh=1 contains nothing token-like
+PASS /v1/limits/not-a-provider contains nothing token-like
+PASS /v1/limits?fresh=1 contains nothing token-like
+PASS /v1/t3/quota contains nothing token-like
+PASS /v1/history?since=2026-12-17&until=2026-12-17 contains nothing token-like
+
+65 pass, 0 fail, 0 warn, 0 skip

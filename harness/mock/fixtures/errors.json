@@ -1,0 +1,22 @@
+{
+  "anthropic": {
+    "401": {"type": "error", "error": {"type": "authentication_error", "message": "Invalid bearer token"}, "request_id": "req_simulated"},
+    "429": {"type": "error", "error": {"type": "rate_limit_error", "message": "Rate limited. Please try again later."}, "request_id": "req_simulated"},
+    "503": {"type": "error", "error": {"type": "overloaded_error", "message": "Overloaded"}, "request_id": "req_simulated"}
+  },
+  "chatgpt": {
+    "401": {"detail": "Could not parse your authentication token. Please try signing in again."},
+    "429": {"detail": "Too many requests. Please try again later."},
+    "503": "<html><head><title>503 Service Temporarily Unavailable</title></head><body><center><h1>503 Service Temporarily Unavailable</h1></center><hr><center>cloudflare</center></body></html>"
+  },
+  "google": {
+    "401": {"error": {"code": 401, "message": "Request had invalid authentication credentials. Expected OAuth 2 access token, login cookie or other valid authentication credential. See https://developers.google.com/identity/sign-in/web/devconsole-project.", "status": "UNAUTHENTICATED"}},
+    "429": {"error": {"code": 429, "message": "Resource has been exhausted (e.g. check quota).", "status": "RESOURCE_EXHAUSTED"}},
+    "503": {"error": {"code": 503, "message": "The service is currently unavailable.", "status": "UNAVAILABLE"}}
+  },
+  "opencode": {
+    "401": {"type": "error", "error": {"type": "AuthError", "message": "Unauthorized"}},
+    "429": {"type": "error", "error": {"type": "RateLimitError", "message": "Too many requests"}},
+    "503": {"type": "error", "error": {"type": "ServiceUnavailable", "message": "Service unavailable"}}
+  }
+}
