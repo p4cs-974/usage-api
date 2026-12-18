@@ -60,7 +60,7 @@ chmod 600 ~/.config/p4cs-usage/env
 $EDITOR ~/.config/p4cs-usage/env   # USAGE_API_ADDR=100.64.0.1:8787, USAGE_API_TOKEN=<secret>
 ```
 
-`usage-api/deploy/p4cs-usage.service` is a **systemd user unit, provided but not installed**. It assumes the repository is at `~/p4cs-usage`; adjust `ExecStart` if it lives elsewhere. To install it (from the repository root):
+`usage-api/deploy/p4cs-usage.service` is a **systemd user unit, provided but not installed**. It assumes the repository is at `~/usage-api`; adjust `ExecStart` if it lives elsewhere. To install it (from the repository root):
 
 ```sh
 mkdir -p ~/.config/systemd/user
@@ -151,4 +151,4 @@ JSONL lines are read with a bounded 1 MiB buffer and id-less records are summed 
 - **Codex/OpenCode tokens:** expired access tokens surface as `auth_expired`/`stale`; neither provider refreshes or rotates credentials. Codex access tokens have a ~10-day TTL; re-login with the official client when expired.
 - **History:** token counts only (no cost pricing, no Gemini); depends on local log schemas of Claude Code, Codex/ccusage formats, and OpenCode; large log volumes are I/O bound and scans are serialized. `token_count`-only Codex files sum `last_token_usage` without fork/replay dedupe.
 - **Transport:** plain HTTP for the Tailscale network (no TLS termination); 64-connection cap means slow clients can hold slots until the 5 s socket deadlines. Single-user only; no UI.
-- **Deploy:** `deploy/p4cs-usage.service` and `deploy/env.example` are templates (install the unit separately; see [docs/OPERATIONS.md](../docs/OPERATIONS.md)); `ExecStart` assumes the repo is at `%h/p4cs-usage` and the env file is at `%h/.config/p4cs-usage/env` (mode 600). `bench.env` points at the release binary and leaves the token to `harness/bench.sh` (loopback needs none).
+- **Deploy:** `deploy/p4cs-usage.service` and `deploy/env.example` are templates (install the unit separately; see [docs/OPERATIONS.md](../docs/OPERATIONS.md)); `ExecStart` assumes the repo is at `%h/usage-api` and the env file is at `%h/.config/p4cs-usage/env` (mode 600). `bench.env` points at the release binary and leaves the token to `harness/bench.sh` (loopback needs none).

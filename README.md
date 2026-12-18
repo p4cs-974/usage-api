@@ -40,10 +40,11 @@ Serial mock benchmark after promoting `usage-api/` and closing all Round-2 gaps 
 
 ## Quickstart
 
-Prerequisites: a recent stable Rust toolchain (verified with 1.98.1) and a C compiler for bundled SQLite and Ring. Node.js 22 is only needed for local mock conformance/benchmarks. The systemd unit assumes the repository is at `~/p4cs-usage` and that you bind your Tailscale IP (examples use `100.64.0.1`).
+Prerequisites: a recent stable Rust toolchain (verified with 1.98.1) and a C compiler for bundled SQLite and Ring. Node.js 22 is only needed for local mock conformance/benchmarks. The systemd unit assumes the repository is at `~/usage-api` and that you bind your Tailscale IP (examples use `100.64.0.1`).
 
 ```sh
-cd ~/p4cs-usage
+git clone https://github.com/p4cs-974/usage-api ~/usage-api
+cd ~/usage-api
 
 # Build the release binary.
 cargo build --release --manifest-path usage-api/Cargo.toml

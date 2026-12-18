@@ -5,7 +5,7 @@ Day-2 operations for the single-user quota API on your host:
 - Address: `http://100.64.0.1:8787` (example Tailscale address; plain HTTP)
 - Systemd user unit: `p4cs-usage.service`
 - Environment file: `~/.config/p4cs-usage/env` (mode `600`)
-- Repo checkout: `~/p4cs-usage` (the unit's `ExecStart` assumes this path; adjust it if your checkout lives elsewhere)
+- Repo checkout: `~/usage-api` (the unit's `ExecStart` assumes this path; adjust it if your checkout lives elsewhere)
 
 The listener is plain HTTP and belongs only on the Tailscale interface. Do not expose it to the public internet. Commands below assume the service runs as the same Linux user as Claude Code, Codex, T3 Code, and OpenCode, because the daemon reads their local credential/cache/log files.
 
@@ -13,11 +13,11 @@ The listener is plain HTTP and belongs only on the Tailscale interface. Do not e
 
 | Item | Path / value |
 | --- | --- |
-| Release binary | `~/p4cs-usage/usage-api/target/release/usage-api` |
-| Unit template | `~/p4cs-usage/usage-api/deploy/p4cs-usage.service` |
+| Release binary | `~/usage-api/usage-api/target/release/usage-api` |
+| Unit template | `~/usage-api/usage-api/deploy/p4cs-usage.service` |
 | Installed unit | `~/.config/systemd/user/p4cs-usage.service` (symlink to the template) |
 | Environment file | `~/.config/p4cs-usage/env` (mode `600`) |
-| Env template | `~/p4cs-usage/usage-api/deploy/env.example` |
+| Env template | `~/usage-api/usage-api/deploy/env.example` |
 | Journal | `journalctl --user -u p4cs-usage.service` |
 
 The unit runs `Type=simple` with `EnvironmentFile=%h/.config/p4cs-usage/env`, `ExecStart=%h/p4cs-usage/usage-api/target/release/usage-api`, `Restart=on-failure`, `RestartSec=5`, `MemoryMax=400M`, `ProtectSystem=full`, and `WantedBy=default.target`. The `MemoryMax=400M` cgroup cap is intentional: the short-lived `agy` child peaks around 273 MB tree RSS during Gemini refreshes, while the daemon itself idles around 5–10 MB.
@@ -112,7 +112,7 @@ Expected output is `old token: 401` and `new token: 200`. If the old token still
 ## Updating and rebuilding
 
 ```sh
-cd ~/p4cs-usage
+cd ~/usage-api
 git pull --ff-only
 cargo build --release --manifest-path usage-api/Cargo.toml
 systemctl --user restart p4cs-usage.service
@@ -221,7 +221,7 @@ Confirm the listener is gone:
 ss -ltnp 2>/dev/null | grep ':8787' || true
 ```
 
-The built binary and repository checkout are left in place in case you want to reinstall; remove `~/p4cs-usage` yourself only if you intentionally want to delete the checkout.
+The built binary and repository checkout are left in place in case you want to reinstall; remove `~/usage-api` yourself only if you intentionally want to delete the checkout.
 
 ## Per-provider error playbook
 
